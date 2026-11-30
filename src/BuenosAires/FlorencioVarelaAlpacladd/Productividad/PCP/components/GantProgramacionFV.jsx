@@ -9,6 +9,7 @@ import DriveFileRenameOutlineIcon from "@mui/icons-material/DriveFileRenameOutli
 import FactCheckIcon from "@mui/icons-material/FactCheck";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import ReplayIcon from "@mui/icons-material/Replay";
+import EditNoteIcon from "@mui/icons-material/EditNote";
 
 import HeaderYFooter from "../../../../../components/Plantilla/HeaderYFooter";
 import Menu from "../../../../../components/Plantilla/Menu";
@@ -19,6 +20,7 @@ import ModificacionGantPcp from "./ModificacionGantPcp";
 import ConfirmarProduccion from "./ConfirmarProduccion";
 import TrazabilidadOrdenes from "./TrazabilidadOrdenes";
 import FormularioReprocesos from "./FormularioReprocesos";
+import AjusteDatosPcp from "./AjusteDatosPcp";
 
 export const GantProgramacionFV = () => {
   const [value, setValue] = useState(2);
@@ -96,6 +98,12 @@ export const GantProgramacionFV = () => {
         label: "Trazabilidad",
         icon: <TimelineIcon />,
         component: <TrazabilidadOrdenes />,
+      },
+      {
+        key: "ajuste",
+        label: "Ajuste de datos",
+        icon: <EditNoteIcon />,
+        component: <AjusteDatosPcp />,
       },
     ],
     []
