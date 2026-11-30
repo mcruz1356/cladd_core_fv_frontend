@@ -124,6 +124,12 @@ function comparable(value) {
   return String(value).trim();
 }
 
+function mismoArticulo(a, b) {
+  const izq = comparable(a).toUpperCase();
+  const der = comparable(b).toUpperCase();
+  return izq !== "" && izq === der;
+}
+
 function aDayjs(value) {
   if (!value) return null;
   if (dayjs.isDayjs(value)) return value.isValid() ? value : null;
@@ -533,7 +539,19 @@ function PanelOrdenes({ ajustes, aplicarAjuste, avisar, catalogos }) {
   const [form, setForm] = useState(null);
   const [confirm, setConfirm] = useState(null);
 
-  const linea = resultado?.lineas.find((item) => String(item.id) === String(lineaId)) || null;
+  const idsEliminados = useMemo(
+    () => new Set(
+      ajustes
+        .filter((item) => item.tipo === "eliminar-linea" && String(item.ordenOriginal) === String(resultado?.numero))
+        .map((item) => String(item.lineaId))
+    ),
+    [ajustes, resultado]
+  );
+  const lineasVisibles = useMemo(
+    () => (resultado?.lineas || []).filter((item) => !idsEliminados.has(String(item.id))),
+    [resultado, idsEliminados]
+  );
+  const linea = lineasVisibles.find((item) => String(item.id) === String(lineaId)) || null;
   const overlayNombre = useMemo(
     () => [...ajustes].reverse().find(
       (item) => item.tipo === "orden-nombre" && String(item.ordenOriginal) === String(resultado?.numero)
@@ -551,6 +569,12 @@ function PanelOrdenes({ ajustes, aplicarAjuste, avisar, catalogos }) {
     if (!resultado) return;
     setNombre(overlayNombre?.nombre ?? resultado.lineas[0]?.orden ?? resultado.numero);
   }, [resultado, overlayNombre]);
+
+  useEffect(() => {
+    if (!resultado) return;
+    if (lineasVisibles.some((item) => String(item.id) === String(lineaId))) return;
+    setLineaId(lineasVisibles[0]?.id ?? null);
+  }, [resultado, lineasVisibles, lineaId]);
 
   useEffect(() => {
     if (!resultado || lineaId == null) {
@@ -600,6 +624,29 @@ function PanelOrdenes({ ajustes, aplicarAjuste, avisar, catalogos }) {
         }
       }
       const rollos = rollosRaw.map(normalizarRolloOrden).filter((item) => item.rollo);
+      const sinArticulo = rollos.filter((item) => !comparable(item.articulo));
+      if (sinArticulo.length) {
+        const detalles = await Promise.all(sinArticulo.map(async (item) => {
+          try {
+            const respuesta = await getBuscarRolloDeposito(item.rollo);
+            const filas = unwrapRows(respuesta?.data ?? respuesta);
+            return filas[0] ? normalizarRollo(filas[0]) : null;
+          } catch {
+            return null;
+          }
+        }));
+        const porRollo = new Map(
+          detalles.filter(Boolean).map((item) => [String(item.rollo), item])
+        );
+        rollos.forEach((item) => {
+          const extra = porRollo.get(String(item.rollo));
+          if (!extra) return;
+          if (!comparable(item.articulo)) item.articulo = extra.articulo;
+          if (!comparable(item.estado)) item.estado = extra.estado;
+          if (!comparable(item.secuencia)) item.secuencia = extra.secuencia_lr;
+          if (!comparable(item.metros)) item.metros = extra.largo;
+        });
+      }
       if (!lineas.length && !rollos.length) {
         setResultado(null);
         setLineaId(null);
@@ -654,6 +701,21 @@ function PanelOrdenes({ ajustes, aplicarAjuste, avisar, catalogos }) {
     });
   };
 
+  const pedirEliminar = () => {
+    if (!linea) return;
+    setConfirm({
+      tipo: "eliminar-linea",
+      titulo: `Eliminar la suborden ${linea.id}`,
+      lineas: [
+        `Máquina ${linea.maquina || "—"} · ${linea.maquina_proceso || "—"} · ${linea.proceso || "—"}.`,
+        `Artículo ${linea.articulo || "—"}.`,
+        "Se borra solo este registro de programación.",
+        "Los rollos de la orden siguen asignados.",
+      ],
+      peligro: true,
+    });
+  };
+
   const pedirQuitar = (rollo) => {
     setConfirm({
       tipo: "quitar",
@@ -695,6 +757,22 @@ function PanelOrdenes({ ajustes, aplicarAjuste, avisar, catalogos }) {
       );
       avisar("Cambio de la línea preparado", "success");
     }
+    if (confirm.tipo === "eliminar-linea" && linea) {
+      aplicarAjuste(
+        null,
+        (item) => item.tipo === "linea" && String(item.lineaId) === String(linea.id)
+      );
+      aplicarAjuste(
+        {
+          tipo: "eliminar-linea",
+          ordenOriginal: resultado.numero,
+          lineaId: linea.id,
+          resumen: `Eliminar suborden ${linea.id} de la orden ${resultado.numero} (${linea.articulo || "sin artículo"}, ${linea.maquina || "sin máquina"})`,
+        },
+        (item) => item.tipo === "eliminar-linea" && String(item.lineaId) === String(linea.id)
+      );
+      avisar("Eliminación de la suborden preparada", "success");
+    }
     if (confirm.tipo === "quitar") {
       aplicarAjuste(
         {
@@ -718,6 +796,10 @@ function PanelOrdenes({ ajustes, aplicarAjuste, avisar, catalogos }) {
   );
   const rollosActivos = (resultado?.rollos || []).filter((item) => !quitados.has(String(item.rollo)));
   const rollosQuitados = (resultado?.rollos || []).filter((item) => quitados.has(String(item.rollo)));
+  const rollosDeLinea = linea
+    ? rollosActivos.filter((item) => mismoArticulo(item.articulo, linea.articulo))
+    : [];
+  const lineasPendientes = (resultado?.lineas || []).filter((item) => idsEliminados.has(String(item.id)));
 
   const setCampo = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -765,7 +847,10 @@ function PanelOrdenes({ ajustes, aplicarAjuste, avisar, catalogos }) {
 
             {resultado.lineas.length > 0 && (
               <Box sx={{ ...pcpCardSx, p: 2, mb: 2 }}>
-                <Typography sx={{ ...sectionTitleSx, px: 0.5 }}>Líneas</Typography>
+                <Typography sx={{ ...sectionTitleSx, px: 0.5 }}>Subórdenes</Typography>
+                <Typography sx={sectionMutedSx}>
+                  Cada suborden es un paso por máquina. Al elegir una, abajo solo aparecen los rollos de ese artículo.
+                </Typography>
                 <Box sx={{ overflowX: "auto" }}>
                   <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", fontFamily: "Poppins", fontSize: "0.82rem" }}>
                     <Box component="thead">
@@ -776,7 +861,7 @@ function PanelOrdenes({ ajustes, aplicarAjuste, avisar, catalogos }) {
                       </Box>
                     </Box>
                     <Box component="tbody">
-                      {resultado.lineas.map((item) => {
+                      {lineasVisibles.map((item) => {
                         const activa = String(item.id) === String(lineaId);
                         return (
                           <Box
@@ -831,28 +916,53 @@ function PanelOrdenes({ ajustes, aplicarAjuste, avisar, catalogos }) {
                         slotProps={{ textField: { fullWidth: true, size: "small", sx: fieldSx } }}
                       />
                     </Box>
-                    <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 2 }}>
+                    <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1.5, mt: 2, flexWrap: "wrap" }}>
+                      <Button variant="outlined" color="error" onClick={pedirEliminar} sx={{ fontFamily: "Poppins", textTransform: "none", borderRadius: "10px" }}>
+                        Eliminar suborden
+                      </Button>
                       <Button variant="contained" onClick={pedirLinea} sx={primaryBtnSx}>
                         Confirmar
                       </Button>
                     </Box>
                   </Box>
                 )}
+                {lineasPendientes.length > 0 && (
+                  <Box sx={{ mt: 2 }}>
+                    <Typography sx={{ fontFamily: "Poppins", fontWeight: 600, fontSize: "0.85rem", mb: 1 }}>
+                      Subórdenes pendientes de eliminar
+                    </Typography>
+                    {lineasPendientes.map((item) => (
+                      <Chip
+                        key={`e-${item.id}`}
+                        label={`${item.articulo || "sin artículo"} · ${item.maquina || "sin máquina"}`}
+                        onDelete={() => aplicarAjuste(
+                          null,
+                          (ajuste) => ajuste.tipo === "eliminar-linea" && String(ajuste.lineaId) === String(item.id)
+                        )}
+                        sx={{ mr: 1, mb: 1, fontFamily: "Poppins" }}
+                      />
+                    ))}
+                  </Box>
+                )}
               </Box>
             )}
 
             <Box sx={{ ...pcpCardSx, p: 2.5 }}>
-              <Typography sx={sectionTitleSx}>Rollos de la orden</Typography>
-              <Typography sx={sectionMutedSx}>
-                Quitar un rollo lo desasocia de la orden. No lo borra del stock.
+              <Typography sx={sectionTitleSx}>
+                {linea?.articulo ? `Rollos del artículo ${linea.articulo}` : "Rollos de la suborden"}
               </Typography>
-              {rollosActivos.length === 0 && (
+              <Typography sx={sectionMutedSx}>
+                {linea
+                  ? "Solo los rollos de la orden que tienen el artículo de la suborden seleccionada. Quitar uno lo desasocia de la orden y no lo borra del stock."
+                  : "Elegí una suborden para ver sus rollos."}
+              </Typography>
+              {linea && rollosDeLinea.length === 0 && (
                 <Typography sx={{ fontFamily: "Poppins", color: "#5B6B7A", fontSize: "0.9rem" }}>
-                  No hay rollos asignados.
+                  No hay rollos del artículo {linea.articulo || "de esta suborden"}.
                 </Typography>
               )}
               <Box sx={{ display: "grid", gap: 1 }}>
-                {rollosActivos.map((rollo, index) => (
+                {rollosDeLinea.map((rollo, index) => (
                   <Box
                     key={`${rollo.rollo}-${index}`}
                     sx={{
@@ -871,6 +981,7 @@ function PanelOrdenes({ ajustes, aplicarAjuste, avisar, catalogos }) {
                       <b>{rollo.rollo}</b>
                       {rollo.secuencia ? ` · Sec ${rollo.secuencia}` : ""}
                       {rollo.metros ? ` · ${rollo.metros} m` : ""}
+                      {rollo.articulo ? ` · ${rollo.articulo}` : ""}
                       {rollo.estado ? ` · ${rollo.estado}` : ""}
                       {rollo.maquina ? ` · Máq ${rollo.maquina}` : ""}
                       {rollo.proceso_maquina ? ` · ${rollo.proceso_maquina}` : ""}
