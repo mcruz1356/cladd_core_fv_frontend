@@ -266,6 +266,11 @@ async function getOrdenesGanttPorNumero(orden) {
     return (respuesta.data);
 }
 
+async function putAjustePcp(ajustes) {
+    const respuesta = await axios.put(URL_SERVIDOR + PUERTO_FV_PRODUCTIVIDAD + "Pcp/Ajuste", { ajustes });
+    return respuesta.data;
+}
+
 async function putRegistroLaboratorio(body) {
     try {
         const respuesta = await axios.put(URL_SERVIDOR + PUERTO_FV_LABORATORIO + "BuenosAires/Laboratorio/RegistroLaboratorio", body);
@@ -378,6 +383,7 @@ export {
     putCargaStockQuimico,
     getMonitoreoMaquinas,
     getOrdenesGanttPorNumero,
+    putAjustePcp,
     putRegistroLaboratorio,
     validarDatosMuestras,
     putRegistrarRechazo,
