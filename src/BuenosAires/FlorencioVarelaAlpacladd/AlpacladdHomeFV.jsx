@@ -5,11 +5,15 @@ import InventarioSeccionCard from "./components/InventarioSeccionCard";
 import FabricInventoryChart from "./components/FabricInventoryChart";
 import StockDepositosChart from "./components/StockDepositosChart";
 import FabricLinesChart from "./components/FabricLinesChart";
-import { Typography, Grid, Box, Paper } from '@mui/material';
+import { Typography, Grid, Box, Paper, Button } from '@mui/material';
+import PrecisionManufacturingIcon from '@mui/icons-material/PrecisionManufacturing';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import FactoryIcon from '@mui/icons-material/Factory';
 
-import { getEstadoRollos } from './API/APIFunctions';
-import { getStockTerminadoFV } from './API/APIFunctions';
+import { getEstadoRollos, getStockTerminadoFV, getStockPorMaquina, getProduccionDiaAnteriorMaquina } from './API/APIFunctions';
 import { colors, gradients, shadows, typography, formatKmEntero } from '../../styles/alpacladdFvDesignTokens';
+import StockPorMaquinaProduccion from './components/StockPorMaquinaProduccion';
+import ProduccionMaquinasHome from './components/ProduccionMaquinasHome';
 
 const INVENTARIO_TELA_CRUDA_URL = "http://192.168.40.95:4005/LaRioja/Alpacladd/Productividad/InventarioTelaCruda";
 
@@ -39,6 +43,13 @@ const AlpacladdHomeFV = () => {
     largoCrudo: 0,
     largoDenim: 0,
   });
+  const [vistaHome, setVistaHome] = useState("inventario");
+  const [stockMaquinas, setStockMaquinas] = useState(null);
+  const [stockMaquinasLoading, setStockMaquinasLoading] = useState(false);
+  const [stockMaquinasError, setStockMaquinasError] = useState(false);
+  const [produccionMaquinas, setProduccionMaquinas] = useState(null);
+  const [produccionMaquinasLoading, setProduccionMaquinasLoading] = useState(false);
+  const [produccionMaquinasError, setProduccionMaquinasError] = useState(false);
 
   useEffect(() => {
     document.title = "Florencio Varela";
@@ -135,6 +146,66 @@ const AlpacladdHomeFV = () => {
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    if (vistaHome !== "maquinas") return undefined;
+
+    let activo = true;
+    const fetchStockMaquinas = async () => {
+      setStockMaquinasLoading(true);
+      try {
+        const respuesta = await getStockPorMaquina();
+        if (!activo) return;
+        if (!respuesta?.data?.maquinas) {
+          setStockMaquinasError(true);
+          return;
+        }
+        setStockMaquinas(respuesta.data);
+        setStockMaquinasError(false);
+      } catch (error) {
+        console.error("Error al obtener stock por máquina:", error);
+        if (activo) setStockMaquinasError(true);
+      } finally {
+        if (activo) setStockMaquinasLoading(false);
+      }
+    };
+
+    fetchStockMaquinas();
+    const interval = setInterval(fetchStockMaquinas, 60000);
+    return () => {
+      activo = false;
+      clearInterval(interval);
+    };
+  }, [vistaHome]);
+
+  useEffect(() => {
+    if (vistaHome !== "produccion") return undefined;
+
+    let activo = true;
+    const fetchProduccion = async () => {
+      setProduccionMaquinasLoading(true);
+      try {
+        const respuesta = await getProduccionDiaAnteriorMaquina();
+        if (!activo) return;
+        if (!respuesta?.data?.maquinas) {
+          setProduccionMaquinasError(true);
+          return;
+        }
+        setProduccionMaquinas(respuesta.data);
+        setProduccionMaquinasError(false);
+      } catch (error) {
+        console.error("Error al obtener producción por máquina:", error);
+        if (activo) setProduccionMaquinasError(true);
+      } finally {
+        if (activo) setProduccionMaquinasLoading(false);
+      }
+    };
+
+    fetchProduccion();
+    return () => {
+      activo = false;
+    };
+  }, [vistaHome]);
+
 
   const chartData = [
     { name: "Tela Cruda", value: deposito.largoTotal },
@@ -156,9 +227,96 @@ const AlpacladdHomeFV = () => {
             minHeight: 0,
             display: "flex",
             flexDirection: "column",
-            overflow: "hidden",
+            overflow: vistaHome === "inventario" ? "hidden" : "auto",
           }}
         >
+        <Box
+          sx={{
+            px: 1.25,
+            pt: { xs: 1.25, sm: 1.5 },
+            pb: 0.5,
+            display: "flex",
+            justifyContent: "flex-start",
+            gap: 1,
+            flexWrap: "wrap",
+            flexShrink: 0,
+          }}
+        >
+          {vistaHome === "inventario" ? (
+            <>
+              <Button
+                variant="contained"
+                startIcon={<FactoryIcon />}
+                onClick={() => setVistaHome("produccion")}
+                sx={{
+                  textTransform: "none",
+                  fontFamily: typography.fontFamily,
+                  fontWeight: 700,
+                  borderRadius: "10px",
+                  px: 2,
+                  py: 0.9,
+                  background: "linear-gradient(145deg, #2c4356, #1e2c3a)",
+                  boxShadow: "none",
+                  "&:hover": { background: "#1A4862" },
+                }}
+              >
+                Producción día anterior
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<PrecisionManufacturingIcon />}
+                onClick={() => setVistaHome("maquinas")}
+                sx={{
+                  textTransform: "none",
+                  fontFamily: typography.fontFamily,
+                  fontWeight: 700,
+                  borderRadius: "10px",
+                  px: 2,
+                  py: 0.9,
+                  background: "linear-gradient(145deg, #2c4356, #1e2c3a)",
+                  boxShadow: "none",
+                  "&:hover": { background: "#1A4862" },
+                }}
+              >
+                Stock por máquina de Producción
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="contained"
+              startIcon={<Inventory2OutlinedIcon />}
+              onClick={() => setVistaHome("inventario")}
+              sx={{
+                textTransform: "none",
+                fontFamily: typography.fontFamily,
+                fontWeight: 700,
+                borderRadius: "10px",
+                px: 2,
+                py: 0.9,
+                background: "linear-gradient(145deg, #2c4356, #1e2c3a)",
+                boxShadow: "none",
+                "&:hover": { background: "#1A4862" },
+              }}
+            >
+              Volver al inventario
+            </Button>
+          )}
+        </Box>
+
+        {vistaHome === "maquinas" ? (
+          <StockPorMaquinaProduccion
+            data={stockMaquinas}
+            loading={stockMaquinasLoading}
+            error={stockMaquinasError}
+          />
+        ) : vistaHome === "produccion" ? (
+          <ProduccionMaquinasHome
+            data={produccionMaquinas}
+            loading={produccionMaquinasLoading}
+            error={produccionMaquinasError}
+          />
+        ) : (
+        <>
         <Box sx={{ px: 1.25, pt: { xs: 1.75, sm: 2.25, md: 2.5 }, pb: 0.35, flexShrink: 0 }}>
           <Grid container spacing={1.35} alignItems="flex-start">
             <Grid item xs={12} sm={6} md={3}>
@@ -307,6 +465,8 @@ const AlpacladdHomeFV = () => {
             </Box>
           </Grid>
         </Grid>
+        </>
+        )}
 
         </Box>
       </HeaderYFooter>

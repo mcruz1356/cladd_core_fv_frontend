@@ -184,7 +184,7 @@ const BuenosAires = () => {
         }}
       >
         <Typography variant="caption" color="white">© Automatización - La Rioja</Typography>
-        <Typography variant="caption" color="white">Dirección Industrial</Typography>
+        <Typography variant="caption" color="white">Gerencia de IT</Typography>
       </Box>
 
       {/* Alerta */}

@@ -93,7 +93,7 @@ export const tabsBand = {
 };
 
 export const tabsCapsule = {
-  maxWidth: "min(960px, calc(100% - 48px))",
+  maxWidth: "min(1040px, calc(100% - 48px))",
   width: "auto",
   mx: "auto",
   backgroundColor: colors.capsuleBg,

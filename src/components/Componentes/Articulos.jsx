@@ -132,7 +132,7 @@ export const Articulos = ({ rol = 'lr' }) => {
                     © Automatización - La Rioja
                 </Typography>
                 <Typography variant="caption" color="white">
-                    Dirección Industrial
+                    Gerencia de IT
                 </Typography>
             </Box>
         </Box>

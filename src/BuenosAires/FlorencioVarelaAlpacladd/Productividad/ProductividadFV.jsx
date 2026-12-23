@@ -8,6 +8,7 @@ import FactoryIcon from "@mui/icons-material/Factory";
 import RecyclingIcon from "@mui/icons-material/Recycling";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
+import PendingActionsIcon from "@mui/icons-material/PendingActions";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 
 import HeaderYFooter from "../../../components/Plantilla/HeaderYFooter";
@@ -27,6 +28,12 @@ const INVENTARIO_TELA_CRUDA_URL =
   "http://192.168.40.95:4005/LaRioja/Alpacladd/Productividad/InventarioTelaCruda";
 
 const MODULOS = [
+  {
+    title: "Pendientes",
+    description: "Pendientes comerciales y seguimiento de entregas.",
+    icon: PendingActionsIcon,
+    route: "/BuenosAires/FlorencioVarela/PendientesComerciales",
+  },
   {
     title: "PCP",
     description: "Programación, Gantt y planificación de producción.",
@@ -65,7 +72,7 @@ const MODULOS = [
   },
   {
     title: "Monitoreo máquinas",
-    description: "Estado y monitoreo de equipos en planta.",
+    description: "Stock actual por máquina de producción.",
     icon: MonitorHeartIcon,
     route: "/BuenosAires/FlorencioVarelaAlpacladd/Monitoreo/MonitoreoMaquinas",
   },

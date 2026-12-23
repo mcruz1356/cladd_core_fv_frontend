@@ -105,7 +105,7 @@ const ModuloOEE = () => {
                 sx={{ position: "fixed", bottom: 16, right: 16, backgroundColor: "rgba(0, 0, 0, 0.5)", padding: "4px 8px", borderRadius: "4px", }}
             >
                 <Typography variant="caption" color="white">© Automatización - La Rioja</Typography>
-                <Typography variant="caption" color="white">Dirección Industrial</Typography>
+                <Typography variant="caption" color="white">Gerencia de IT</Typography>
             </Box>
         </div>
         </>

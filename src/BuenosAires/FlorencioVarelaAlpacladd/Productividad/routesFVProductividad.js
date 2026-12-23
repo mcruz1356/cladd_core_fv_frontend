@@ -1,5 +1,11 @@
 export const productividadSubRoutes = [
   {
+    name: "Pendientes",
+    key: "PendientesComerciales",
+    route: "/BuenosAires/FlorencioVarela/PendientesComerciales",
+    target: "_self",
+  },
+  {
     name: "PCP",
     key: "pcp",
     route: "/BuenosAires/FlorencioVarela/Productividad/PCP",

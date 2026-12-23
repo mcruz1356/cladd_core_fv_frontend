@@ -34,6 +34,7 @@ import Terminacion from "./BuenosAires/FlorencioVarelaAlpacladd/Terminacion/Term
 import StockCalidad from "./BuenosAires/FlorencioVarelaAlpacladd/components/StockCalidad";
 import ReimpresionEtiquetas from "./BuenosAires/FlorencioVarelaAlpacladd/Terminacion/ReimpresionEtiquetas.jsx"
 import RechazosRegistro from "./BuenosAires/FlorencioVarelaAlpacladd/Terminacion/RechazosRegistro.jsx";
+import PendientesComerciales from "./BuenosAires/FlorencioVarelaAlpacladd/PendientesComerciales/PendientesComerciales.jsx";
 
 import RequireAuth from "./BuenosAires/FlorencioVarelaAlpacladd/components/RequireAuth";
 import Articulos from "./components/Componentes/Articulos";
@@ -61,6 +62,12 @@ function App() {
       <Route
         path="/BuenosAires/FlorencioVarela/AlpacladdHome"
         element={<AlpacladdHomeFV />}
+      />
+
+      {/* PENDIENTES COMERCIALES */}
+      <Route
+        path="/BuenosAires/FlorencioVarela/PendientesComerciales"
+        element={<PendientesComerciales />}
       />
 
       {/* PRODUCTIVIDAD */}

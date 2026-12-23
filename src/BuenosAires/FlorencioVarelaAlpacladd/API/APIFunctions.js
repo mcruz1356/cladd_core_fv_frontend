@@ -32,6 +32,14 @@ async function getEstadoRollos() {
     let respuesta = await axios.get(URL_SERVIDOR + PUERTO_FV_PRODUCTIVIDAD + "Home/StockRollos");
     return (respuesta);
 }
+async function getStockPorMaquina() {
+    let respuesta = await axios.get(URL_SERVIDOR + PUERTO_FV_PRODUCTIVIDAD + "Home/StockPorMaquina");
+    return respuesta;
+}
+async function getProduccionDiaAnteriorMaquina() {
+    let respuesta = await axios.get(URL_SERVIDOR + PUERTO_FV_PRODUCTIVIDAD + "Home/ProduccionDiaAnteriorMaquina");
+    return respuesta;
+}
 async function getReporteLaboratorio() {
     let respuesta = await axios.get(URL_SERVIDOR + PUERTO_FV_LABORATORIO + "BuenosAires/laboratorio/getReporte");
     return (respuesta);
@@ -320,6 +328,22 @@ async function getVerificarRollo(lote) {
     }
 }
 
+async function getPendientesComerciales({ force = false } = {}) {
+    try {
+        const respuesta = await axios.get(
+            URL_SERVIDOR + PUERTO_FV_LABORATORIO + "PendientesComerciales/getPendientes",
+            { params: force ? { force: 1 } : undefined }
+        );
+        return {
+            data: respuesta.data?.data || [],
+            calculadoEn: respuesta.data?.calculadoEn || null,
+        };
+    } catch (error) {
+        console.error("Error al obtener pendientes comerciales:", error);
+        throw error;
+    }
+}
+
 async function getMotivosRechazos() {
     try {
         const respuesta = await axios.get(
@@ -390,4 +414,7 @@ export {
     getRollosRechazoXArt,
     getVerificarRollo,
     getMotivosRechazos,
+    getPendientesComerciales,
+    getStockPorMaquina,
+    getProduccionDiaAnteriorMaquina,
 }

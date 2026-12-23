@@ -69,7 +69,7 @@ function HeaderYFooter({ children, titulo, color, routes, showMainMenu = true, s
           }}
         >
           <Typography variant="caption" color="white">© Automatización - La Rioja</Typography>
-          <Typography variant="caption" color="white">Dirección Industrial</Typography>
+          <Typography variant="caption" color="white">Gerencia de IT</Typography>
         </Box>
       ) : null}
     </Box>
