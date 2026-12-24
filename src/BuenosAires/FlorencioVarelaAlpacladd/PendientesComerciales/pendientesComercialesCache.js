@@ -1,10 +1,12 @@
-const CACHE_KEY = "fv_pendientes_comerciales_cache_v1";
+const CACHE_KEY = "fv_pendientes_comerciales_cache_v3";
 
 /** @type {{ items: any[], updatedAt: number } | null} */
 let memoryCache = null;
 
 const cacheUtilizable = (items) =>
-  Array.isArray(items) && items.length > 0 && items.some((row) => row?.STOCK != null);
+  Array.isArray(items) &&
+  items.length > 0 &&
+  items.some((row) => row?.STOCK != null && Object.prototype.hasOwnProperty.call(row, "SECTOR"));
 
 /**
  * @returns {{ items: any[], updatedAt: number } | null}

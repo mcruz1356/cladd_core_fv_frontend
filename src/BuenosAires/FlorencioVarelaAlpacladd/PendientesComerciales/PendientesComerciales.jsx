@@ -63,7 +63,7 @@ const textoSecuencia = (row) => (tieneStock(row) ? row.SECUENCIA || "SIN SEC" : 
 const mapRows = (data) =>
   (data || []).map((row, indice) => ({
     ...row,
-    id: `${row.ARTCOD}-${row.COLOR}-${row.DEPOSITO ?? ""}-${row.TONO ?? ""}-${row.SECUENCIA ?? ""}-${indice}`,
+    id: `${row.ARTCOD}-${row.COLOR}-${row.DEPOSITO ?? ""}-${row.SECTOR ?? ""}-${row.TONO ?? ""}-${row.SECUENCIA ?? ""}-${indice}`,
   }));
 
 /** Misma lógica de clasificación del backend, aplicada al stock total del grupo. */
@@ -327,15 +327,15 @@ function KpiCard({ label, value, descripcion, icono, destacada = false }) {
   );
 }
 
-/** Tabla interna con el detalle tono / secuencia / depósito de un grupo. */
+/** Tabla interna con el detalle tono / secuencia / depósito / sector de un grupo. */
 function TablaDetalle({ detalle }) {
   const muestraColumnaEntrega = detalle.some((row) => row.considerado === false);
 
   return (
-    <Table size="small" sx={{ minWidth: 720 }}>
+    <Table size="small" sx={{ minWidth: 820 }}>
       <TableHead>
         <TableRow>
-          {["Tono", "Secuencia", "Clasificación", "Stock", "Depósito", ...(muestraColumnaEntrega ? ["Para entrega"] : [])].map(
+          {["Tono", "Secuencia", "Clasificación", "Stock", "Depósito", "Sector", ...(muestraColumnaEntrega ? ["Para entrega"] : [])].map(
             (label, i) => (
               <TableCell
                 key={label}
@@ -415,6 +415,9 @@ function TablaDetalle({ detalle }) {
                     Sin stock
                   </Typography>
                 )}
+              </TableCell>
+              <TableCell sx={{ ...cellaCompactaSx, whiteSpace: "nowrap", fontWeight: 600 }}>
+                {conStock && row.SECTOR ? row.SECTOR : ""}
               </TableCell>
               {muestraColumnaEntrega ? (
                 <TableCell sx={{ ...cellaCompactaSx, fontWeight: 600, fontSize: "0.75rem" }}>
@@ -697,6 +700,7 @@ const PendientesComerciales = () => {
         Clasificación: row.CLASIFICACION ?? "",
         Stock: tieneStock(row) ? Number(row.STOCK) || 0 : "",
         Depósito: row.DEPOSITO ?? "",
+        Sector: tieneStock(row) ? row.SECTOR || "" : "",
         "Para entrega": row.considerado ? "Sí" : "No",
         Pendiente: g.TOTAL_PENDIENTE,
         Diferencia: g.DIFERENCIA,
